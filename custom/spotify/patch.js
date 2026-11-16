@@ -9,14 +9,17 @@
 
   let off = false;
   try { off = localStorage.getItem(KEY) === "1"; } catch (_) {}
+  let lite = false;
+  try { lite = localStorage.getItem("pake_lite") === "1"; } catch (_) {}
   let ready = false, raf = false, bodyObs = null, classObs = null;
-  let navEl = null, navHandler = null, scanTimer = 0;
+  let navEl = null, navHandler = null, scanTimer = 0, tickTimer = 0;
   let index = [];
   try { const v = JSON.parse(localStorage.getItem(IDX_KEY) || "[]"); if (Array.isArray(v)) index = v; } catch (_) {}
 
   const sync = () => {
     root.classList.toggle(OFF, off);
     root.classList.toggle(READY, ready || off);
+    root.classList.toggle("pake-lite", lite && !off);
   };
 
   /* ---------- Loader: pronto quando c'è contenuto vero (link in sidebar o titoli nella vista principale) ---------- */
@@ -54,6 +57,30 @@
     updatePlaying();
     playObs = new MutationObserver(updatePlaying);
     playObs.observe(b, { attributes: true, attributeFilter: ["aria-label"] });
+  }
+
+  /* ---------- Intestazione colorata di Spotify (blu/viola + gradiente): la riconosco dalle caratteristiche
+     perché la sua classe è un hash che cambia a ogni aggiornamento, e la appiattisco con CSS ---------- */
+  let flatEl = null, flatPath = "", flatLast = 0, flatTimer = 0;
+  function findFlat() {
+    const mv = document.getElementById("main-view");
+    if (!mv) return;
+    if (flatEl && flatEl.isConnected && flatPath === location.pathname) return;
+    const now = Date.now();
+    if (flatPath === location.pathname && now - flatLast < 1500) {
+      clearTimeout(flatTimer); flatTimer = setTimeout(findFlat, 1600); return;
+    }
+    flatLast = now; flatPath = location.pathname;
+    if (flatEl) { flatEl.removeAttribute("data-pake-flat"); flatEl = null; }
+    const els = mv.querySelectorAll("div");
+    const max = Math.min(els.length, 500);
+    for (let i = 0; i < max; i++) {
+      const s = getComputedStyle(els[i]);
+      if (s.backgroundImage.indexOf("linear-gradient") < 0 || s.backgroundColor === "rgba(0, 0, 0, 0)") continue;
+      const r = els[i].getBoundingClientRect();
+      if (r.width < 400 || r.height < 100) continue;
+      els[i].setAttribute("data-pake-flat", ""); flatEl = els[i]; return;
+    }
   }
 
   /* ---------- Indice della libreria (playlist, album, artisti salvati) ---------- */
@@ -107,15 +134,21 @@
   function startObservers() {
     stopObservers();
     if (off || !document.body) return;
-    const tick = () => { mountEq(); watchPlay(); checkReady(); attachNavScan(); };
+    const tick = () => { if (off) return; mountEq(); watchPlay(); checkReady(); attachNavScan(); findFlat(); };
     tick();
+    let tickAt = 0;
+    const run = () => { tickAt = Date.now(); tickTimer = 0; tick(); };
     bodyObs = new MutationObserver(() => {
       if (raf) return; raf = true;
-      requestAnimationFrame(() => { raf = false; tick(); });
+      requestAnimationFrame(() => {
+        raf = false;
+        const d = Date.now() - tickAt;
+        if (d >= 250) run(); else if (!tickTimer) tickTimer = setTimeout(run, 250 - d);
+      });
     });
     bodyObs.observe(document.body, { childList: true, subtree: true });
     classObs = new MutationObserver(() => {
-      if (root.classList.contains(OFF) !== off || (ready && !root.classList.contains(READY))) sync();
+      if (root.classList.contains(OFF) !== off || root.classList.contains("pake-lite") !== (lite && !off) || (ready && !root.classList.contains(READY))) sync();
     });
     classObs.observe(root, { attributes: true, attributeFilter: ["class"] });
   }
@@ -123,9 +156,17 @@
     if (bodyObs) { bodyObs.disconnect(); bodyObs = null; }
     if (classObs) { classObs.disconnect(); classObs = null; }
     detachNavScan();
+    clearTimeout(flatTimer); clearTimeout(tickTimer); tickTimer = 0;
+    document.querySelectorAll("[data-pake-flat]").forEach(n => n.removeAttribute("data-pake-flat"));
+    flatEl = null; flatPath = "";
     if (playObs) { playObs.disconnect(); playObs = null; }
     playBtn = null; root.classList.remove("pake-playing");
     document.querySelectorAll(".pake-eq").forEach(n => n.remove());
+  }
+  function setLite(v) {
+    lite = v;
+    try { localStorage.setItem("pake_lite", lite ? "1" : "0"); } catch (_) {}
+    sync();
   }
   function setTheme(nextOff) {
     off = nextOff;
@@ -270,6 +311,7 @@
     const lib = [], acts = [];
     const actions = [
       { title: "Tema Apple Music: " + (off ? "spento" : "attivo"), sub: "Attiva o disattiva il tema", icon: "◐", run: () => setTheme(!off) },
+      { title: "Effetti: " + (lite ? "ridotti" : "pieni"), sub: "Ridotti = niente animazioni né ombre pesanti (utile se qualcosa scatta)", icon: "✦", run: () => setLite(!lite) },
       { title: "Indicizza libreria", sub: deepMsg || `${index.length} elementi salvati · scorre la libreria per trovarli tutti`, icon: "↻", keep: true, run: deepIndex },
       { title: "Vai alla Home", sub: "", icon: "⌂", run: () => go("/") },
       { title: "Ricarica Spotify", sub: "", icon: "⟳", run: () => location.reload() }

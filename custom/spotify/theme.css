@@ -104,7 +104,7 @@ html:not(.pake-off) section[data-testid="component-shelf"]:nth-of-type(n+5) { an
 /* Card: copertina grande, ombra profonda, zoom morbido all'hover */
 html:not(.pake-off) [data-testid="grid-container"] > div { padding: 10px !important; }
 html:not(.pake-off) [data-testid="grid-container"] img {
-  box-shadow: 0 14px 34px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3);
+  box-shadow: 0 8px 20px rgba(0,0,0,.45);
   transition: transform .35s var(--pake-ease), filter .25s ease;
 }
 html:not(.pake-off) [data-testid="grid-container"] > div:hover img { transform: scale(1.035); filter: brightness(1.06) saturate(1.08); }
@@ -117,10 +117,16 @@ html:not(.pake-off) #Desktop_LeftSidebar_Id [data-encore-id="listRowSubtitle"] {
 html:not(.pake-off) #Desktop_LeftSidebar_Id [data-testid="entity-image"] { border-radius: 8px !important; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
 
 /* Pannello "In riproduzione": copertina grande con ombra */
-html:not(.pake-off) #Desktop_PanelContainer_Id img { border-radius: 12px !important; box-shadow: 0 18px 44px rgba(0,0,0,.55); }
+html:not(.pake-off) #Desktop_PanelContainer_Id img { border-radius: 12px !important; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
 
 /* Elenchi di brani: righe alternate leggere */
 html:not(.pake-off) #main-view [role="row"]:is([aria-rowindex$="0"],[aria-rowindex$="2"],[aria-rowindex$="4"],[aria-rowindex$="6"],[aria-rowindex$="8"]) > [data-testid="tracklist-row"] { background: rgba(255,255,255,.035); }
+
+/* Intestazione colorata di Spotify: piatta, come Apple Music (l'elemento lo marca la patch) */
+html:not(.pake-off) [data-pake-flat] { background-color: transparent !important; background-image: none !important; }
+
+/* "Installa app": inutile dentro un'app */
+html:not(.pake-off) #global-nav-bar a[href*="download"] { display: none !important; }
 
 /* Barra di ricerca: campo più morbido */
 html:not(.pake-off) #global-nav-bar [data-testid="search-input"] { letter-spacing: -.005em; }
@@ -136,13 +142,13 @@ html:not(.pake-off) ::-webkit-scrollbar-track { background: transparent; }
 html:not(.pake-off) ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border: 3px solid transparent; background-clip: padding-box; border-radius: 20px; }
 html:not(.pake-off) ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.3); border: 3px solid transparent; background-clip: padding-box; }
 
-/* ---------- Equalizzatore: animato solo mentre il brano suona ---------- */
+/* ---------- Equalizzatore: animato solo in riproduzione, solo con transform (nessun layout a ogni frame) ---------- */
 .pake-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; margin-right: 9px; vertical-align: middle; }
-.pake-eq i { display: block; width: 2px; height: 4px; border-radius: 2px; background: #1ed760; transition: height .25s ease; }
+.pake-eq i { display: block; width: 2px; height: 13px; border-radius: 2px; background: #1ed760; transform: scaleY(.28); transform-origin: bottom; transition: transform .25s ease; }
 html.pake-playing .pake-eq i { animation: pake-eq 850ms ease-in-out infinite alternate; }
 html.pake-playing .pake-eq i:nth-child(2) { animation-delay: 180ms; }
 html.pake-playing .pake-eq i:nth-child(3) { animation-delay: 360ms; }
-@keyframes pake-eq { from { height: 3px; } to { height: 13px; } }
+@keyframes pake-eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
 html.pake-off .pake-eq { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -151,3 +157,16 @@ html.pake-off .pake-eq { display: none; }
     transition-duration: .01ms !important; scroll-behavior: auto !important;
   }
 }
+
+/* ================= Effetti ridotti (interruttore nella palette) ================= */
+html.pake-lite [data-testid="grid-container"] img,
+html.pake-lite #Desktop_PanelContainer_Id img,
+html.pake-lite #Desktop_LeftSidebar_Id [data-testid="entity-image"],
+html.pake-lite [data-testid="now-playing-bar"],
+html.pake-lite [data-testid="now-playing-bar"] img { box-shadow: none !important; transition: none !important; }
+html.pake-lite [data-testid="grid-container"] > div { transition: none !important; }
+html.pake-lite [data-testid="grid-container"] > div:hover { transform: none !important; }
+html.pake-lite [data-testid="grid-container"] > div:hover img { transform: none !important; filter: none !important; }
+html.pake-lite section[data-testid="component-shelf"],
+html.pake-lite .main-view-container__scroll-node-child section { animation: none !important; }
+html.pake-lite .pake-eq i { animation: none !important; }
