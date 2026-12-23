@@ -260,6 +260,59 @@
     } finally { deep = false; render(); }
   }
 
+  /* ---------- Copia link brano attuale + toast ---------- */
+  function showToast(msg) {
+    const id = "pake-toast";
+    let t = document.getElementById(id);
+    if (!t) {
+      t = document.createElement("div");
+      t.id = id;
+      t.style.cssText = 'position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:2147483647;padding:8px 14px;border-radius:999px;background:rgba(24,24,24,.94);color:#f5f5f7;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 30px rgba(0,0,0,.5);font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .18s ease';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.opacity = "1";
+    clearTimeout(t._tm);
+    t._tm = setTimeout(() => { t.style.opacity = "0"; }, 1800);
+  }
+  function getCurrentTrack() {
+    const bar = document.querySelector('[data-testid="now-playing-bar"]');
+    if (!bar) return null;
+    const titleEl = bar.querySelector('[data-testid="context-item-info-title"] a[href], [data-testid="context-item-link"]');
+    const linkEl = bar.querySelector('a[href*="/track/"], a[href*="/episode/"]') || titleEl;
+    const raw = linkEl && linkEl.getAttribute("href");
+    if (!raw) return null;
+    try {
+      const u = new URL(raw, location.origin);
+      const hl = u.searchParams.get("highlight") || "";
+      const url = hl.startsWith("spotify:track:") ? `${u.origin}/track/${hl.slice(14)}` : (u.origin + u.pathname);
+      return { url, title: ((titleEl && titleEl.textContent) || linkEl.textContent || "").trim() };
+    } catch (_) { return null; }
+  }
+  async function copyTrackLink() {
+    const tr = getCurrentTrack();
+    if (!tr) { showToast("Nessun brano in riproduzione"); return; }
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(tr.url);
+        ok = true;
+      }
+    } catch (_) {}
+    if (!ok) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = tr.url;
+        ta.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand("copy");
+        ta.remove();
+      } catch (_) {}
+    }
+    showToast(ok ? `Link copiato: ${tr.title || tr.url}` : "Impossibile copiare il link");
+  }
+
   /* ---------- Palette ---------- */
   const norm = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const KIND = { playlist: "Playlist", album: "Album", artist: "Artista", show: "Podcast", collection: "Preferiti" };
@@ -307,13 +360,13 @@
     const box = el("div", "box"); box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Cerca");
     const bar = el("div", "bar");
     bar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-    inputEl = el("input"); inputEl.type = "text"; inputEl.placeholder = "Cerca playlist, album, artisti o azioni…";
+    inputEl = el("input"); inputEl.type = "text"; inputEl.placeholder = "Cerca playlist, album, artisti o /azioni…";
     inputEl.spellcheck = false; inputEl.autocomplete = "off";
     bar.append(inputEl, el("kbd", "", "esc"));
     listEl = el("div", "list"); listEl.setAttribute("role", "listbox");
     const foot = el("div", "foot");
     countEl = el("span", "", "");
-    foot.append(el("span", "", "↑↓ naviga"), el("span", "", "↵ apri"), el("span", "sp"), countEl);
+    foot.append(el("span", "", "↑↓ naviga"), el("span", "", "↵ apri"), el("span", "", "/ solo azioni"), el("span", "sp"), countEl);
     box.append(bar, listEl, foot);
     pal.append(st, box);
     pal.addEventListener("mousedown", e => { if (e.target === pal) closePalette(); });
@@ -342,10 +395,14 @@
   }
 
   function build() {
-    const q = inputEl.value.trim();
+    const raw = inputEl.value.trim();
+    const actOnly = raw.startsWith("/");
+    const q = actOnly ? raw.slice(1).trim() : raw;
     tokens = norm(q).split(/\s+/).filter(Boolean);
     const lib = [], acts = [];
+    const tr = getCurrentTrack();
     const actions = [
+      { title: "Copia link brano attuale", sub: tr ? (tr.title ? `${tr.title} · ${tr.url}` : tr.url) : "Nessun brano in riproduzione", icon: "↗", run: copyTrackLink },
       { title: "Tema Apple Music: " + (off ? "spento" : "attivo"), sub: "Attiva o disattiva il tema", icon: "◐", run: () => setTheme(!off) },
       { title: "Effetti: " + (lite ? "ridotti" : "pieni"), sub: "Ridotti = niente animazioni né ombre pesanti (utile se qualcosa scatta)", icon: "✦", run: () => setLite(!lite) },
       { title: "Indicizza libreria", sub: deepMsg || `${index.length} elementi salvati · scorre la libreria per trovarli tutti`, icon: "↻", keep: true, run: deepIndex },
@@ -353,22 +410,26 @@
       { title: "Ricarica Spotify", sub: "", icon: "⟳", run: () => location.reload() }
     ];
     if (!tokens.length) {
-      index.slice(0, 12).forEach(i => lib.push({ ...i, kind: "lib" }));
+      if (!actOnly) index.slice(0, 12).forEach(i => lib.push({ ...i, kind: "lib" }));
       actions.forEach(a => acts.push({ ...a, kind: "act" }));
     } else {
-      index.forEach(i => {
-        const s = score(norm(i.title + " " + i.sub), norm(i.title));
-        if (s >= 0) lib.push({ ...i, kind: "lib", s });
-      });
-      lib.sort((a, b) => b.s - a.s);
+      if (!actOnly) {
+        index.forEach(i => {
+          const s = score(norm(i.title + " " + i.sub), norm(i.title));
+          if (s >= 0) lib.push({ ...i, kind: "lib", s });
+        });
+        lib.sort((a, b) => b.s - a.s);
+      }
       actions.forEach(a => {
-        if (score(norm(a.title + " " + a.sub), norm(a.title)) >= 0) acts.push({ ...a, kind: "act" });
+        const s = score(norm(a.title + " " + a.sub), norm(a.title));
+        if (s >= 0) acts.push({ ...a, kind: "act", s });
       });
+      acts.sort((a, b) => b.s - a.s);
     }
     const out = [];
     lib.slice(0, 40).forEach(i => out.push({ ...i, section: tokens.length ? "Nella tua libreria" : "Recenti" }));
     acts.forEach(a => out.push({ ...a, section: "Azioni" }));
-    if (q) out.push({ kind: "search", title: `Cerca “${q}” su Spotify`, sub: "Brani, artisti, album e playlist", icon: "⌕", section: "Spotify", run: () => doSearch(q) });
+    if (q && !actOnly) out.push({ kind: "search", title: `Cerca “${q}” su Spotify`, sub: "Brani, artisti, album e playlist", icon: "⌕", section: "Spotify", run: () => doSearch(q) });
     return out;
   }
 
@@ -409,7 +470,7 @@
       row.addEventListener("click", () => activate(idx));
       listEl.appendChild(row);
     });
-    countEl.textContent = deepMsg || `${index.length} in libreria`;
+    countEl.textContent = deepMsg || (inputEl.value.trim().startsWith("/") ? `${items.length} azioni` : `${index.length} in libreria`);
     markSel();
   }
   function markSel() {

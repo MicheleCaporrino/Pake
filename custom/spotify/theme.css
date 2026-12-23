@@ -35,7 +35,15 @@ html:not(.pake-off) :is(body, h1, h2, h3, h4, p, span, a, button, input, textare
   font-family: var(--pake-font) !important;
 }
 html:not(.pake-off) [data-testid="root"] > div { gap: 0 !important; padding: 0 !important; }
-html:not(.pake-off) #global-nav-bar { border-bottom: 1px solid var(--pake-hair) !important; }
+html:not(.pake-off) #global-nav-bar {
+  margin: 0 !important;
+  padding-block: 8px !important;
+  min-height: 60px !important;
+  height: auto !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+  border-bottom: 1px solid var(--pake-hair) !important;
+}
 
 html:not(.pake-off) #Desktop_LeftSidebar_Id,
 html:not(.pake-off) #main-view,
@@ -78,16 +86,16 @@ html:not(.pake-off) #Desktop_LeftSidebar_Id img { border-radius: 8px !important;
 html:not(.pake-off) #Desktop_LeftSidebar_Id [data-testid="entity-image"] { box-shadow: 0 3px 10px rgba(0,0,0,.4); }
 
 /* ---------- Card: piatte, copertina in evidenza, zoom morbido ---------- */
-html:not(.pake-off) [data-testid="grid-container"] > div {
+html:not(.pake-off) :is([data-testid="grid-container"] > div, [data-encore-id="card"]) {
   background: transparent !important; border: 0 !important; border-radius: 14px !important; padding: 10px !important;
-  transition: transform .24s var(--pake-ease), background-color .2s ease;
+  transition: transform .24s var(--pake-ease), background-color .2s ease !important;
 }
-html:not(.pake-off) [data-testid="grid-container"] > div:hover { background: rgba(255,255,255,.065) !important; transform: translateY(-3px); }
-html:not(.pake-off) [data-testid="grid-container"] img {
+html:not(.pake-off) :is([data-testid="grid-container"] > div, [data-encore-id="card"]):hover { background: rgba(255,255,255,.065) !important; transform: translateY(-3px) !important; }
+html:not(.pake-off) :is([data-testid="grid-container"] img, [data-encore-id="card"] img) {
   box-shadow: 0 8px 20px rgba(0,0,0,.45);
   transition: transform .35s var(--pake-ease), filter .25s ease;
 }
-html:not(.pake-off) [data-testid="grid-container"] > div:hover img { transform: scale(1.035); filter: brightness(1.06) saturate(1.08); }
+html:not(.pake-off) :is([data-testid="grid-container"] > div, [data-encore-id="card"]):hover img { transform: scale(1.035); filter: brightness(1.06) saturate(1.08); }
 
 /* Righe dei brani e alternate */
 html:not(.pake-off) [data-testid="tracklist-row"] { border-radius: 8px !important; transition: background-color .12s ease; }
@@ -141,14 +149,16 @@ html.pake-off .pake-eq { display: none; }
 }
 
 /* ================= Effetti ridotti (interruttore nella palette) ================= */
-html.pake-lite [data-testid="grid-container"] img,
+html.pake-lite:not(.pake-off) :is([data-testid="grid-container"] img, [data-encore-id="card"] img),
 html.pake-lite #Desktop_PanelContainer_Id img,
 html.pake-lite #Desktop_LeftSidebar_Id [data-testid="entity-image"],
 html.pake-lite [data-testid="now-playing-bar"],
 html.pake-lite [data-testid="now-playing-bar"] img { box-shadow: none !important; transition: none !important; }
-html.pake-lite [data-testid="grid-container"] > div { transition: none !important; }
-html.pake-lite [data-testid="grid-container"] > div:hover { transform: none !important; }
-html.pake-lite [data-testid="grid-container"] > div:hover img { transform: none !important; filter: none !important; }
+html.pake-lite:not(.pake-off) :is([data-testid="grid-container"] > div, [data-encore-id="card"]) { transition: none !important; }
+html.pake-lite:not(.pake-off) :is([data-testid="grid-container"] > div, [data-encore-id="card"]):hover { transform: none !important; }
+html.pake-lite:not(.pake-off) :is([data-testid="grid-container"] > div, [data-encore-id="card"]):hover img { transform: none !important; filter: none !important; }
 html.pake-lite section[data-testid="component-shelf"],
 html.pake-lite .main-view-container__scroll-node-child section { animation: none !important; }
 html.pake-lite .pake-eq i { animation: none !important; }
+html.pake-lite #pake-pal,
+html.pake-lite #pake-pal .box { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
