@@ -225,54 +225,54 @@ jobs:
           INPUT_TARGETS: ${{ inputs.targets }}
           INPUT_DEBUG: ${{ inputs.debug }}
         run: |
-          $args = $env:INPUT_URL, "--name", $env:INPUT_NAME
+          $cliArgs = $env:INPUT_URL, "--name", $env:INPUT_NAME
 
           if ($env:INPUT_DEBUG -eq "true") {
-            $args += "--debug"
+            $cliArgs += "--debug"
           }
 
           if (-not [string]::IsNullOrEmpty($env:INPUT_ICON)) {
-            $args += "--icon", $env:INPUT_ICON
+            $cliArgs += "--icon", $env:INPUT_ICON
           }
 
           if (-not [string]::IsNullOrEmpty($env:INPUT_INJECT)) {
-            $args += "--inject", $env:INPUT_INJECT
+            $cliArgs += "--inject", $env:INPUT_INJECT
           }
 
           if (-not [string]::IsNullOrEmpty($env:INPUT_WIDTH)) {
-            $args += "--width", $env:INPUT_WIDTH
+            $cliArgs += "--width", $env:INPUT_WIDTH
           }
 
           if (-not [string]::IsNullOrEmpty($env:INPUT_HEIGHT)) {
-            $args += "--height", $env:INPUT_HEIGHT
+            $cliArgs += "--height", $env:INPUT_HEIGHT
           }
 
           if (-not [string]::IsNullOrEmpty($env:INPUT_MIN_WIDTH)) {
-            $args += "--min-width", $env:INPUT_MIN_WIDTH
+            $cliArgs += "--min-width", $env:INPUT_MIN_WIDTH
           }
 
           if (-not [string]::IsNullOrEmpty($env:INPUT_MIN_HEIGHT)) {
-            $args += "--min-height", $env:INPUT_MIN_HEIGHT
+            $cliArgs += "--min-height", $env:INPUT_MIN_HEIGHT
           }
 
           if (-not [string]::IsNullOrEmpty($env:INPUT_APP_VERSION)) {
-            $args += "--app-version", $env:INPUT_APP_VERSION
+            $cliArgs += "--app-version", $env:INPUT_APP_VERSION
           }
 
           if ($env:INPUT_FULLSCREEN -eq "true") {
-            $args += "--fullscreen"
+            $cliArgs += "--fullscreen"
           }
 
           if ($env:INPUT_HIDE_TITLE_BAR -eq "true") {
-            $args += "--hide-title-bar"
+            $cliArgs += "--hide-title-bar"
           }
 
           if ($env:INPUT_NEW_WINDOW -eq "true") {
-            $args += "--new-window"
+            $cliArgs += "--new-window"
           }
 
-          Write-Host "Running: node dist/cli.js $($args -join ' ')"
-          node dist/cli.js $args
+          Write-Host "Running: node dist/cli.js $($cliArgs -join ' ')"
+          node dist/cli.js $cliArgs
 
           git checkout -- src-tauri/Cargo.lock
 

@@ -22,36 +22,54 @@
     root.classList.toggle("pake-lite", lite && !off);
   };
 
-  /* ---------- Loader: pronto quando c'è contenuto vero (link in sidebar o titoli nella vista principale) ---------- */
+  /* ---------- Loader: pronto quando c'è contenuto vero ---------- */
   function checkReady() {
     if (ready || !document.querySelector(NAV + ' [role="row"], #main-view h1, #main-view h2, #main-view [data-testid="home-page"]')) return;
     ready = true; sync();
     setTimeout(scanLibrary, 2500);
   }
-  setTimeout(() => { if (!ready) { ready = true; sync(); } }, 10000); // es. pagina di login
+  setTimeout(() => { if (!ready) { ready = true; sync(); } }, 10000);
 
   /* ---------- Equalizzatore ---------- */
+  let eqEl = null;
   function mountEq() {
-    if (off) return;
+    if (off || (eqEl && eqEl.isConnected)) return;
     const host = document.querySelector('[data-testid="now-playing-bar"] [data-testid="context-item-info-title"]')
       || document.querySelector('[data-testid="now-playing-bar"] [data-testid="context-item-link"]');
-    if (!host || host.querySelector(".pake-eq")) return;
+    if (!host) return;
+    const existing = host.querySelector(".pake-eq");
+    if (existing) { eqEl = existing; return; }
     const eq = document.createElement("span");
     eq.className = "pake-eq"; eq.setAttribute("aria-hidden", "true");
     for (let i = 0; i < 3; i++) eq.appendChild(document.createElement("i"));
     host.insertBefore(eq, host.firstChild);
+    eqEl = eq;
   }
 
-  /* ---------- Stato riproduzione: l'etichetta del pulsante contiene "paus…" solo mentre suona ---------- */
-  let playBtn = null, playObs = null;
+  /* ---------- Stato riproduzione: regex multilingua + fallback mediaSession ---------- */
+  let playBtn = null, playObs = null, playTimer = 0;
+  const PAUSE_RE = /paus|anhalten|wstrzym|一時停止|일시|пауз|暫停|暂停/;
   function updatePlaying() {
+    clearTimeout(playTimer);
     const l = ((playBtn && playBtn.getAttribute("aria-label")) || "").toLowerCase();
-    root.classList.toggle("pake-playing", /paus/.test(l));
+    if (PAUSE_RE.test(l)) {
+      root.classList.add("pake-playing");
+      return;
+    }
+    root.classList.remove("pake-playing");
+    if (navigator.mediaSession) {
+      playTimer = setTimeout(() => {
+        if (off || !playBtn || !playBtn.isConnected) return;
+        if (navigator.mediaSession.playbackState === "playing") root.classList.add("pake-playing");
+      }, 100);
+    }
   }
   function watchPlay() {
+    if (playBtn && playBtn.isConnected) return;
     const b = document.querySelector('[data-testid="control-button-playpause"]');
     if (b === playBtn) return;
     if (playObs) { playObs.disconnect(); playObs = null; }
+    clearTimeout(playTimer);
     playBtn = b;
     if (!b) { root.classList.remove("pake-playing"); return; }
     updatePlaying();
@@ -59,31 +77,48 @@
     playObs.observe(b, { attributes: true, attributeFilter: ["aria-label"] });
   }
 
-  /* ---------- Intestazione colorata di Spotify (blu/viola + gradiente): la riconosco dalle caratteristiche
-     perché la sua classe è un hash che cambia a ogni aggiornamento, e la appiattisco con CSS ---------- */
-  let flatEl = null, flatPath = "", flatLast = 0, flatTimer = 0;
+  /* ---------- Intestazione colorata di Spotify: appiattita con max 5 tentativi per route ---------- */
+  let flatEl = null, flatPath = "", flatTries = 0, flatLast = 0, flatTimer = 0;
+  function matchFlat(pool, limit) {
+    const max = Math.min(pool.length, limit);
+    for (let i = 0; i < max; i++) {
+      const node = pool[i];
+      const s = getComputedStyle(node);
+      if (s.backgroundImage.indexOf("linear-gradient") < 0 || s.backgroundColor === "rgba(0, 0, 0, 0)") continue;
+      const r = node.getBoundingClientRect();
+      if (r.width < 400 || r.height < 100) continue;
+      node.setAttribute("data-pake-flat", "");
+      flatEl = node;
+      return true;
+    }
+    return false;
+  }
   function findFlat() {
     const mv = document.getElementById("main-view");
     if (!mv) return;
-    if (flatEl && flatEl.isConnected && flatPath === location.pathname) return;
-    const now = Date.now();
-    if (flatPath === location.pathname && now - flatLast < 1500) {
-      clearTimeout(flatTimer); flatTimer = setTimeout(findFlat, 1600); return;
+    if (flatPath !== location.pathname) {
+      flatPath = location.pathname;
+      flatTries = 0;
+      clearTimeout(flatTimer);
+      if (flatEl) { flatEl.removeAttribute("data-pake-flat"); flatEl = null; }
     }
-    flatLast = now; flatPath = location.pathname;
+    if (flatEl && flatEl.isConnected) return;
     if (flatEl) { flatEl.removeAttribute("data-pake-flat"); flatEl = null; }
-    const els = mv.querySelectorAll("div");
-    const max = Math.min(els.length, 500);
-    for (let i = 0; i < max; i++) {
-      const s = getComputedStyle(els[i]);
-      if (s.backgroundImage.indexOf("linear-gradient") < 0 || s.backgroundColor === "rgba(0, 0, 0, 0)") continue;
-      const r = els[i].getBoundingClientRect();
-      if (r.width < 400 || r.height < 100) continue;
-      els[i].setAttribute("data-pake-flat", ""); flatEl = els[i]; return;
+    if (flatTries >= 5) return;
+    const now = Date.now();
+    if (now - flatLast < 400) {
+      clearTimeout(flatTimer); flatTimer = setTimeout(findFlat, 450); return;
+    }
+    flatLast = now;
+    flatTries++;
+    if (matchFlat(mv.querySelectorAll('div[style*="background"]'), 80)) return;
+    if (matchFlat(mv.querySelectorAll("div"), 140)) return;
+    if (flatTries < 5) {
+      clearTimeout(flatTimer); flatTimer = setTimeout(findFlat, 900);
     }
   }
 
-  /* ---------- Indice della libreria (playlist, album, artisti salvati) ---------- */
+  /* ---------- Indice della libreria ---------- */
   function saveIndex() {
     try { localStorage.setItem(IDX_KEY, JSON.stringify(index.slice(0, 800))); } catch (_) {}
   }
@@ -91,7 +126,7 @@
   function parseUri(uri) {
     if (uri === "spotify:collection:tracks") return { href: "/collection/tracks", t: "collection" };
     const m = URI_RE.exec(uri);
-    return m ? { href: "/" + m[1] + "/" + m[2], t: m[1] } : null; // cartelle e utenti: ignorati
+    return m ? { href: "/" + m[1] + "/" + m[2], t: m[1] } : null;
   }
   function scanLibrary() {
     const nav = document.querySelector(NAV);
@@ -118,6 +153,7 @@
     return changed;
   }
   function attachNavScan() {
+    if (navEl && navEl.isConnected) return;
     const nav = document.querySelector(NAV);
     if (!nav || nav === navEl) return;
     detachNavScan();
@@ -156,11 +192,11 @@
     if (bodyObs) { bodyObs.disconnect(); bodyObs = null; }
     if (classObs) { classObs.disconnect(); classObs = null; }
     detachNavScan();
-    clearTimeout(flatTimer); clearTimeout(tickTimer); tickTimer = 0;
+    clearTimeout(flatTimer); clearTimeout(tickTimer); clearTimeout(playTimer); tickTimer = 0;
     document.querySelectorAll("[data-pake-flat]").forEach(n => n.removeAttribute("data-pake-flat"));
-    flatEl = null; flatPath = "";
+    flatEl = null; flatPath = ""; flatTries = 0;
     if (playObs) { playObs.disconnect(); playObs = null; }
-    playBtn = null; root.classList.remove("pake-playing");
+    playBtn = null; eqEl = null; root.classList.remove("pake-playing");
     document.querySelectorAll(".pake-eq").forEach(n => n.remove());
   }
   function setLite(v) {
@@ -196,7 +232,7 @@
     } else go("/search/" + encodeURIComponent(q));
   }
 
-  /* ---------- Scansione completa della libreria (è virtualizzata) ---------- */
+  /* ---------- Scansione completa della libreria (virtualizzata) ---------- */
   let deep = false, deepMsg = "";
   async function deepIndex() {
     if (deep) return;
@@ -225,7 +261,7 @@
   }
 
   /* ---------- Palette ---------- */
-  const norm = s => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const norm = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const KIND = { playlist: "Playlist", album: "Album", artist: "Artista", show: "Podcast", collection: "Preferiti" };
   let pal = null, inputEl = null, listEl = null, countEl = null, items = [], sel = 0, tokens = [];
 

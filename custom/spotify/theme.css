@@ -26,11 +26,14 @@ html:not(.pake-off)::after {
   animation: pake-spin .8s linear infinite, pake-failsafe .01s linear 12s forwards;
 }
 html.pake-ready::before, html.pake-ready::after { opacity: 0; visibility: hidden; }
+html.pake-ready::after { animation-play-state: paused; }
 @keyframes pake-spin { to { transform: rotate(360deg); } }
-@keyframes pake-failsafe { to { opacity: 0; } }
+@keyframes pake-failsafe { to { opacity: 0; visibility: hidden; } }
 
-/* ---------- Struttura: pannelli uniti, linee sottili ---------- */
-html:not(.pake-off) body { font-family: var(--pake-font) !important; }
+/* ---------- Tipografia e struttura ---------- */
+html:not(.pake-off) :is(body, h1, h2, h3, h4, p, span, a, button, input, textarea, select, [data-encore-id]) {
+  font-family: var(--pake-font) !important;
+}
 html:not(.pake-off) [data-testid="root"] > div { gap: 0 !important; padding: 0 !important; }
 html:not(.pake-off) #global-nav-bar { border-bottom: 1px solid var(--pake-hair) !important; }
 
@@ -42,39 +45,61 @@ html:not(.pake-off) #Desktop_PanelContainer_Id { background: var(--pake-side) !i
 html:not(.pake-off) .main-view-container { border-radius: 0 !important; }
 
 /* Titoli grandi e compatti */
-html:not(.pake-off) .main-view-container h1 { font-weight: 800 !important; letter-spacing: -.025em; }
-html:not(.pake-off) .main-view-container h2 { font-weight: 700 !important; letter-spacing: -.015em; }
+html:not(.pake-off) .main-view-container h1 { font-weight: 800 !important; letter-spacing: -.035em; }
+html:not(.pake-off) .main-view-container h2 { font-weight: 700 !important; letter-spacing: -.02em; }
+html:not(.pake-off) #main-view h2 { font-size: 24px !important; }
 
-/* Ingresso morbido della pagina a ogni navigazione */
+/* Ingresso morbido della pagina e mensole a cascata */
 html:not(.pake-off) .main-view-container__scroll-node-child section:not(section section) {
   animation: pake-in .28s var(--pake-ease) both;
 }
+html:not(.pake-off) section[data-testid="component-shelf"] { animation: pake-in .42s var(--pake-ease) both; }
+html:not(.pake-off) section[data-testid="component-shelf"]:nth-of-type(2) { animation-delay: .06s; }
+html:not(.pake-off) section[data-testid="component-shelf"]:nth-of-type(3) { animation-delay: .12s; }
+html:not(.pake-off) section[data-testid="component-shelf"]:nth-of-type(4) { animation-delay: .18s; }
+html:not(.pake-off) section[data-testid="component-shelf"]:nth-of-type(n+5) { animation-delay: .24s; }
 @keyframes pake-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ---------- Barra di ricerca ---------- */
 html:not(.pake-off) #global-nav-bar form { transition: box-shadow .18s ease; border-radius: 500px; }
 html:not(.pake-off) #global-nav-bar form:focus-within { box-shadow: 0 0 0 2px rgba(30,215,96,.5), 0 8px 24px rgba(0,0,0,.35); }
+html:not(.pake-off) #global-nav-bar [data-testid="search-input"] { letter-spacing: -.005em; }
+html:not(.pake-off) #global-nav-bar a[href*="download"] { display: none !important; }
 
 /* ---------- Sidebar / libreria ---------- */
 html:not(.pake-off) #Desktop_LeftSidebar_Id a { border-radius: 10px !important; transition: background-color .14s ease, color .14s ease; }
 html:not(.pake-off) #Desktop_LeftSidebar_Id a:hover { background: rgba(255,255,255,.07) !important; }
 html:not(.pake-off) #Desktop_LeftSidebar_Id a[aria-current="page"] { background: rgba(255,255,255,.1) !important; }
+html:not(.pake-off) #Desktop_LeftSidebar_Id [data-encore-id="listRow"] { border-radius: 10px !important; transition: background-color .14s ease; }
+html:not(.pake-off) #Desktop_LeftSidebar_Id [data-encore-id="listRow"]:hover { background: rgba(255,255,255,.08) !important; }
+html:not(.pake-off) #Desktop_LeftSidebar_Id [data-encore-id="listRowTitle"] { font-weight: 600 !important; letter-spacing: -.005em; }
+html:not(.pake-off) #Desktop_LeftSidebar_Id [data-encore-id="listRowSubtitle"] { font-size: 12px !important; opacity: .72; }
 html:not(.pake-off) #Desktop_LeftSidebar_Id img { border-radius: 8px !important; }
+html:not(.pake-off) #Desktop_LeftSidebar_Id [data-testid="entity-image"] { box-shadow: 0 3px 10px rgba(0,0,0,.4); }
 
-/* ---------- Card: piatte, copertina in evidenza ---------- */
+/* ---------- Card: piatte, copertina in evidenza, zoom morbido ---------- */
 html:not(.pake-off) [data-testid="grid-container"] > div {
-  background: transparent !important; border: 0 !important; border-radius: 14px !important;
+  background: transparent !important; border: 0 !important; border-radius: 14px !important; padding: 10px !important;
   transition: transform .24s var(--pake-ease), background-color .2s ease;
 }
 html:not(.pake-off) [data-testid="grid-container"] > div:hover { background: rgba(255,255,255,.065) !important; transform: translateY(-3px); }
-html:not(.pake-off) [data-testid="grid-container"] img { box-shadow: 0 8px 22px rgba(0,0,0,.38); }
+html:not(.pake-off) [data-testid="grid-container"] img {
+  box-shadow: 0 8px 20px rgba(0,0,0,.45);
+  transition: transform .35s var(--pake-ease), filter .25s ease;
+}
+html:not(.pake-off) [data-testid="grid-container"] > div:hover img { transform: scale(1.035); filter: brightness(1.06) saturate(1.08); }
 
-/* Righe dei brani */
+/* Righe dei brani e alternate */
 html:not(.pake-off) [data-testid="tracklist-row"] { border-radius: 8px !important; transition: background-color .12s ease; }
+html:not(.pake-off) #main-view [role="row"]:is([aria-rowindex$="0"],[aria-rowindex$="2"],[aria-rowindex$="4"],[aria-rowindex$="6"],[aria-rowindex$="8"]) > [data-testid="tracklist-row"] { background: rgba(255,255,255,.035); }
 
 /* Pulsante play: alone e scala, verde nativo */
 html:not(.pake-off) [data-testid="play-button"] { transition: transform .16s var(--pake-ease), box-shadow .16s ease; }
 html:not(.pake-off) [data-testid="play-button"]:hover { transform: scale(1.07); box-shadow: 0 0 22px rgba(30,215,96,.4); }
+
+/* Pannello "In riproduzione" e header piatto */
+html:not(.pake-off) #Desktop_PanelContainer_Id img { border-radius: 12px !important; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+html:not(.pake-off) [data-pake-flat] { background-color: transparent !important; background-image: none !important; }
 
 /* ---------- Player: pannello flottante minimale ---------- */
 html:not(.pake-off) [data-testid="root"] > div > div:has(> [data-testid="now-playing-bar"]) { background: transparent !important; padding: 0 12px 10px !important; }
@@ -88,49 +113,6 @@ html:not(.pake-off) [data-testid="now-playing-bar"] button { transition: transfo
 html:not(.pake-off) [data-testid="now-playing-bar"] button:hover { transform: scale(1.08); }
 html:not(.pake-off) [data-testid="control-button-playpause"] { box-shadow: 0 0 18px rgba(255,255,255,.12); }
 
-/* ================= Apple Music: effetti più marcati ================= */
-/* Tipografia di sistema ovunque (Segoe UI Variable / SF), titoli più grandi e stretti */
-html:not(.pake-off) body, html:not(.pake-off) body * { font-family: var(--pake-font) !important; }
-html:not(.pake-off) #main-view h2 { font-size: 24px !important; font-weight: 700 !important; letter-spacing: -.02em; }
-html:not(.pake-off) #main-view h1 { letter-spacing: -.035em; }
-
-/* Mensole: ingresso a cascata, una dopo l'altra */
-html:not(.pake-off) section[data-testid="component-shelf"] { animation: pake-in .42s var(--pake-ease) both; }
-html:not(.pake-off) section[data-testid="component-shelf"]:nth-of-type(2) { animation-delay: .06s; }
-html:not(.pake-off) section[data-testid="component-shelf"]:nth-of-type(3) { animation-delay: .12s; }
-html:not(.pake-off) section[data-testid="component-shelf"]:nth-of-type(4) { animation-delay: .18s; }
-html:not(.pake-off) section[data-testid="component-shelf"]:nth-of-type(n+5) { animation-delay: .24s; }
-
-/* Card: copertina grande, ombra profonda, zoom morbido all'hover */
-html:not(.pake-off) [data-testid="grid-container"] > div { padding: 10px !important; }
-html:not(.pake-off) [data-testid="grid-container"] img {
-  box-shadow: 0 8px 20px rgba(0,0,0,.45);
-  transition: transform .35s var(--pake-ease), filter .25s ease;
-}
-html:not(.pake-off) [data-testid="grid-container"] > div:hover img { transform: scale(1.035); filter: brightness(1.06) saturate(1.08); }
-
-/* Libreria: righe come in Apple Music (arrotondate, evidenza all'hover, titolo più leggero) */
-html:not(.pake-off) #Desktop_LeftSidebar_Id [data-encore-id="listRow"] { border-radius: 10px !important; transition: background-color .14s ease; }
-html:not(.pake-off) #Desktop_LeftSidebar_Id [data-encore-id="listRow"]:hover { background: rgba(255,255,255,.08) !important; }
-html:not(.pake-off) #Desktop_LeftSidebar_Id [data-encore-id="listRowTitle"] { font-weight: 600 !important; letter-spacing: -.005em; }
-html:not(.pake-off) #Desktop_LeftSidebar_Id [data-encore-id="listRowSubtitle"] { font-size: 12px !important; opacity: .72; }
-html:not(.pake-off) #Desktop_LeftSidebar_Id [data-testid="entity-image"] { border-radius: 8px !important; box-shadow: 0 3px 10px rgba(0,0,0,.4); }
-
-/* Pannello "In riproduzione": copertina grande con ombra */
-html:not(.pake-off) #Desktop_PanelContainer_Id img { border-radius: 12px !important; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
-
-/* Elenchi di brani: righe alternate leggere */
-html:not(.pake-off) #main-view [role="row"]:is([aria-rowindex$="0"],[aria-rowindex$="2"],[aria-rowindex$="4"],[aria-rowindex$="6"],[aria-rowindex$="8"]) > [data-testid="tracklist-row"] { background: rgba(255,255,255,.035); }
-
-/* Intestazione colorata di Spotify: piatta, come Apple Music (l'elemento lo marca la patch) */
-html:not(.pake-off) [data-pake-flat] { background-color: transparent !important; background-image: none !important; }
-
-/* "Installa app": inutile dentro un'app */
-html:not(.pake-off) #global-nav-bar a[href*="download"] { display: none !important; }
-
-/* Barra di ricerca: campo più morbido */
-html:not(.pake-off) #global-nav-bar [data-testid="search-input"] { letter-spacing: -.005em; }
-
 /* ---------- Focus: solo elementi interattivi, mai i campi di testo ---------- */
 html:not(.pake-off) :is(a, button, [role="button"], [role="tab"], [role="row"]):focus-visible { outline: 2px solid var(--pake-accent) !important; outline-offset: 2px !important; }
 html:not(.pake-off) :is(input, textarea, [contenteditable="true"]):focus-visible { outline: none !important; box-shadow: none; }
@@ -142,7 +124,7 @@ html:not(.pake-off) ::-webkit-scrollbar-track { background: transparent; }
 html:not(.pake-off) ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.16); border: 3px solid transparent; background-clip: padding-box; border-radius: 20px; }
 html:not(.pake-off) ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.3); border: 3px solid transparent; background-clip: padding-box; }
 
-/* ---------- Equalizzatore: animato solo in riproduzione, solo con transform (nessun layout a ogni frame) ---------- */
+/* ---------- Equalizzatore: animato solo in riproduzione, solo con transform ---------- */
 .pake-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; margin-right: 9px; vertical-align: middle; }
 .pake-eq i { display: block; width: 2px; height: 13px; border-radius: 2px; background: #1ed760; transform: scaleY(.28); transform-origin: bottom; transition: transform .25s ease; }
 html.pake-playing .pake-eq i { animation: pake-eq 850ms ease-in-out infinite alternate; }
